@@ -13,7 +13,7 @@ ROOT.mkdir(exist_ok=True)
 JOBS = {}
 LOCK = threading.Lock()
 MAX_FILES = 4
-MAX_BYTES = 25 * 1024 * 1024
+MAX_BYTES = 75 * 1024 * 1024
 app = FastAPI(title="SoloOps Video Pilot", docs_url=None, redoc_url=None, openapi_url=None)
 
 @app.middleware("http")
@@ -48,7 +48,7 @@ def health():
 
 PAGE = """<!DOCTYPE html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>SoloOps | Jing Drives</title><style>
 :root{font-family:system-ui,sans-serif;background:#0e1520;color:#e8edf5}body{max-width:850px;margin:36px auto;padding:0 18px}h1{font-size:36px}.eyebrow{color:#dfbb7d;font-weight:bold;letter-spacing:2px}.panel{padding:24px;border:1px solid #3a485a;border-radius:16px;background:#172330;margin:18px 0}label{display:block;margin:18px 0 8px}input{display:block;color:#e8edf5;background:#0f1823;border:1px solid #52647b;border-radius:8px;padding:12px;width:100%;box-sizing:border-box}button{padding:13px 22px;background:#e1bc7e;color:#15191e;border:none;border-radius:8px;font-weight:bold;cursor:pointer}a{color:#edcc8f}.muted{color:#a7b8c7}.job{padding:13px;border-bottom:1px solid #3c4a58}.note{padding:13px;border-left:3px solid #e1bc7e;background:#252b2e}
-</style></head><body><div class="eyebrow">SOLOOPS AI · PILOT 001</div><h1>JING DRIVES — Video Studio</h1><p class="muted">Upload authorized footage and get two bilingual draft reels. This is a limited cloud proof of concept, not the full AI operations platform.</p><div class="note">Video drafts are never posted automatically. Verify vehicle condition, pricing and compliance before publication. Do not upload sensitive personal information. Storage is temporary; files may be erased on restart.</div><div class="panel"><h2>Create video</h2><form id="form"><label>Up to four photos / video clips (25 MB total)</label><input name="files" type="file" accept=".jpg,.jpeg,.png,.mp4,.mov" multiple required><button type="submit">Generate bilingual reels</button><p id="feedback" class="muted"></p></form></div><div class="panel"><h2>Recent jobs</h2><div id="jobs">Loading...</div><button onclick="refresh()">Refresh</button></div>
+</style></head><body><div class="eyebrow">SOLOOPS AI · PILOT 001</div><h1>JING DRIVES — Video Studio</h1><p class="muted">Upload authorized footage and get two bilingual draft reels. This is a limited cloud proof of concept, not the full AI operations platform.</p><div class="note">Video drafts are never posted automatically. Verify vehicle condition, pricing and compliance before publication. Do not upload sensitive personal information. Storage is temporary; files may be erased on restart.</div><div class="panel"><h2>Create video</h2><form id="form"><label>Up to four photos / video clips (75 MB total)</label><input name="files" type="file" accept=".jpg,.jpeg,.png,.mp4,.mov" multiple required><button type="submit">Generate bilingual reels</button><p id="feedback" class="muted"></p></form></div><div class="panel"><h2>Recent jobs</h2><div id="jobs">Loading...</div><button onclick="refresh()">Refresh</button></div>
 <script>
 const feedback=document.getElementById('feedback');
 async function refresh(){try{let r=await fetch('/jobs',{cache:'no-store'});if(!r.ok)throw Error('Access error');let jobs=await r.json();let root=document.getElementById('jobs');root.replaceChildren();for(let j of jobs){let el=document.createElement('div');el.className='job';el.textContent=j.id.slice(0,8)+' · '+j.status+' ';if(j.status==='review_required'){for(let lang of ['en','zh']){let a=document.createElement('a');a.href='/jobs/'+j.id+'/'+lang+'.mp4';a.textContent=lang==='en'?' English MP4':' 中文 MP4';a.style.marginLeft='12px';el.append(a)}}else if(j.error){el.append(document.createTextNode(j.error))}root.append(el)}if(!jobs.length)root.textContent='No jobs yet.'}catch(e){feedback.textContent=e.message}}
@@ -84,7 +84,7 @@ def run_job(job_id, sources):
                 pieces.append(piece)
             listing = dest / "segments.txt"
             listing.write_text("".join("file '"+str(p)+"'\n" for p in pieces))
-            for lang,title in [("en","JING DRIVES | Used Cars Vancouver"),("zh","JING DRIVES | Vancouver Auto")]:
+            for lang,title in [("en","JING DRIVES | Used Cars Vancouver"),("zh","JING DRIVES | 溫哥華汽車")]:
                 out = dest / (lang+".mp4")
                 cmd=["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",str(listing),"-vf","drawtext=text='"+title+"':fontcolor=white:fontsize=28:x=(w-text_w)/2:y=90:box=1:boxcolor=black@0.55:boxborderw=16","-c:v","libx264","-preset","ultrafast","-crf","26","-pix_fmt","yuv420p","-movflags","+faststart",str(out)]
                 subprocess.run(cmd,check=True,timeout=120,capture_output=True)
@@ -113,7 +113,7 @@ async def submit(background: BackgroundTasks, files: list[UploadFile] = File(...
                 if not chunk:break
                 total+=len(chunk)
                 if total>MAX_BYTES:
-                    raise HTTPException(413,"Upload exceeds 25MB limit")
+                    raise HTTPException(413,"Upload exceeds 75MB limit")
                 handle.write(chunk)
         probe=subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_type","-of","default=noprint_wrappers=1",str(dest)],capture_output=True,text=True,timeout=12)
         if probe.returncode or "video" not in probe.stdout:
